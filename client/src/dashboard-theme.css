@@ -1,0 +1,81 @@
+/* Dark workspace palette adapted from the supplied dashboard prototype. */
+:root {
+  color: #e6edf7;
+  background: #090d16;
+  color-scheme: dark;
+}
+
+body { background: #090d16; }
+.app-shell { background: #090d16; color: #e6edf7; }
+.sidebar { background: #0b111d; border-right-color: #1b2636; color: #e6edf7; }
+.brand { color: #e6edf7; }
+.brand-mark { background: #1c4771; color: #b9ddff; }
+.brand-light { color: #65b7ff; }
+.version-pill { border-color: #2e4057; color: #91a6bf; }
+.side-label { color: #63728a; }
+.side-link { color: #9aa8bc; }
+.side-link:hover { background: #121e30; }
+.side-link.active { background: #152b43; color: #7fc2ff; box-shadow: inset 2px 0 #58a6ff; }
+.side-link.active .nav-dot { background: #58a6ff; }
+.muted-link { color: #8290a6; }
+.soon { color: #738198; }
+.sidebar-foot { color: #a9b7c9; border-top-color: #1b2636; }
+.sidebar-foot p { color: #75849a; }
+.topbar { background: #0b111d; border-bottom-color: #1b2636; }
+.breadcrumb { color: #76859a; }
+.breadcrumb strong { color: #d5deeb; }
+.profile-badge { color: #a6b4c7; }
+.profile-dot { color: #a9d4ff; background: #203a5c; }
+.page-content { color: #e6edf7; }
+.intro-block h1,.section-heading h2,.route-title { color: #e7eef8; }
+.intro-block h1 span { color: #69b7f2; }
+.intro-copy,.route-description { color: #8290a6; }
+.eyebrow { color: #72839c; }
+.eyebrow-line { background: #58a6ff; }
+.ingest-card,.repo-summary,.metric-card,.step-card,.panel { background: #101827; border-color: #202c3e; box-shadow: none; }
+.card-icon,.step-icon,.repo-avatar,.risk-heading-icon,.file-icon { background: #183453; color: #68b7ff; }
+.card-heading h2,.panel-heading h3,.repo-title h3,.metric-card strong,.step-card h3,.route-list-row strong,.saved-risk strong { color: #e0e9f5; }
+.card-heading p,.panel-heading p,.repo-title p,.metric-card small,.step-card p,.file-size,.route-list-row p,.path-row > span:last-child,.saved-risk p { color: #8290a6; }
+.input-wrap { background: #0c1420; border-color: #263348; color: #74839a; }
+.input-wrap input { color: #dbe5f3; }
+.input-wrap input::placeholder { color: #687991; }
+.repo-form button,.auth-button { background: #2877bd; color: #fff; }
+.repo-form button:hover:not(:disabled),.auth-button:hover { background: #358bd1; }
+.auth-button.secondary { color: #93a1b5; background: transparent; border-color: #2a3a50; }
+.form-note,.lock-icon { color: #8290a6; }
+.getting-started,.results-section { color: #e6edf7; }
+.stage-count { color: #78b9ed; }
+.stage-count i { color: #738198; }
+.step-card.current { border-color: #3976aa; box-shadow: inset 2px 0 #58a6ff; }
+.step-number { color: #63728a; }
+.step-status { color: #67b7fa; }
+.branch-label,.count-tag { color: #9bb2cb; background: #142238; border-color: #29374c; }
+.repo-meta { color: #91a0b5; }
+.metric-label { color: #8290a6; }
+.risk-metric strong { color: #e8b55e; }
+.file-list li,.risk-list li,.route-list-row,.path-row,.saved-risk { border-color: #202c3e; }
+.file-path,.path-row code { color: #b9c7d9; }
+.risk-list strong { color: #d6e0ed; }
+.risk-list p { color: #8290a6; }
+.risk-list code,.saved-risk code { color: #9bb2cb; background: #142238; }
+.severity-dot.low { background: #57c6a6; }
+.severity-dot.medium { background: #e8b55e; }
+.severity-dot.high { background: #ef9292; }
+.clear-state { background: #15352f; color: #57c6a6; }
+.clear-state p { color: #b4c8c4; }
+.external-link,.text-button { color: #67b7fa; }
+.external-link:hover,.text-button:hover { color: #9bd0ff; }
+.page-footer { border-top-color: #1b2636; color: #5e6d83; }
+.page-footer span:first-child { color: #738198; }
+.page-footer b { color: #55b99d; }
+.route-empty { color: #8290a6; }
+.repo-select { color: #cbd7e7; background: #111a29; border-color: #29374c; }
+.path-row code { background: transparent; }
+.risk-level { color: #91a0b5; }
+.truncation-note { color: #e8b55e; }
+.error-message { color: #ffc1c1; background: #43272a; border: 1px solid #63353a; }
+.spinner { border-color: #ffffff66; border-top-color: #fff; }
+
+@media (max-width: 760px) {
+  .side-link.active { background: #152b43; }
+}

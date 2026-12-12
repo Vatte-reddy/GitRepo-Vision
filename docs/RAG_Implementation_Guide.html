@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitRepoVision — RAG Implementation Guide</title>
+<style>
+@page { size: A4; margin: 17mm 18mm 18mm; }
+* { box-sizing: border-box; }
+body { font: 10pt/1.48 "Segoe UI", Arial, sans-serif; color: #192333; margin: 0; }
+h1 { font-size: 30pt; line-height: 1.08; color: #123b62; margin: 0 0 10pt; }
+h2 { font-size: 17pt; color: #155e75; margin: 0 0 10pt; }
+h3 { font-size: 11pt; color: #123b62; margin: 12pt 0 4pt; }
+p { margin: 0 0 8pt; }
+ul,ol { margin: 3pt 0 9pt; padding-left: 18pt; }
+li { margin: 2pt 0; }
+code { font: 9pt Consolas, monospace; color: #164e63; background: #eef5f7; padding: 1pt 3pt; }
+.cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+.eyebrow { text-transform: uppercase; letter-spacing: 2px; color: #0e7490; font-weight: 700; font-size: 9pt; margin-bottom: 15pt; }
+.subtitle { font-size: 15pt; color: #526276; max-width: 145mm; }
+.badge { margin-top: 30pt; padding: 12pt 15pt; border-left: 4px solid #0891b2; background: #edf8fa; max-width: 145mm; }
+.section { page-break-before: always; }
+.section.first { page-break-before: auto; }
+.card { border: 1px solid #d8e2eb; padding: 9pt 11pt; border-radius: 5pt; margin: 8pt 0; }
+.note { background: #fff7e6; border-left: 3px solid #e4a11b; padding: 8pt 10pt; margin: 9pt 0; }
+.flow { display: flex; gap: 6pt; margin: 12pt 0; }
+.flow div { flex: 1; background: #edf5fa; padding: 8pt; border-radius: 4pt; font-size: 9pt; }
+.flow b { display: block; color: #155e75; margin-bottom: 3pt; }
+table { border-collapse: collapse; width: 100%; margin: 8pt 0 12pt; font-size: 9pt; }
+th,td { border: 1px solid #d3dde6; padding: 6pt 7pt; text-align: left; vertical-align: top; }
+th { background: #eaf2f7; color: #123b62; }
+.small { color: #526276; font-size: 8.5pt; }
+footer { position: fixed; bottom: -11mm; font-size: 8pt; color: #607080; }
+@media print { a { color: inherit; text-decoration: none; } }
+</style>
+</head>
+<body>
+<section class="cover">
+  <div class="eyebrow">GitRepoVision · Developer Guide · December 2026</div>
+  <h1>Retrieval-Augmented Generation</h1>
+  <p class="subtitle">A step-by-step guide to the repository-aware assistant: how code and documentation are indexed, retrieved, cited, and served by this MERN application.</p>
+  <div class="badge"><b>What this implementation does</b><br>Builds a commit-specific index from a saved GitHub repository, finds relevant source passages for a question, and asks a language model to answer using those passages with links back to their exact files and lines.</div>
+  <p class="small" style="margin-top:22pt">Companion to the GitRepoVision source code. Provider calls require a server-side API key and may incur provider charges.</p>
+</section>
+
+<section class="section first">
+<h2>1. RAG in this project</h2>
+<p>RAG means <b>retrieval-augmented generation</b>. Instead of asking a model to guess from general training, the app first searches the selected repository for useful passages. It gives those passages to the model and asks for an answer grounded in that evidence.</p>
+<div class="flow"><div><b>1 · Ingest</b>Download the saved commit archive and match text files against the database file tree.</div><div><b>2 · Chunk</b>Split files into overlapping passages; redact several common secret patterns.</div><div><b>3 · Embed</b>Convert passages into vectors and store chunks plus vectors in MongoDB.</div><div><b>4 · Retrieve</b>Embed the question and rank chunks by cosine similarity.</div><div><b>5 · Answer</b>Generate a cited response and save the conversation.</div></div>
+<h3>Why pin to a commit?</h3><p>A branch can move while someone is chatting. GitRepoVision indexes and cites a specific commit SHA, so the evidence and source links refer to the analyzed revision. A newly analyzed revision needs its own index.</p>
+<h3>What is indexed?</h3><p>Eligible source and text files already present in the saved file inventory, including Markdown documentation, are read from a GitHub archive. The service does not extract archive paths onto disk. It skips binary files and files above the per-file limit.</p>
+<div class="note"><b>Data handling:</b> selected repository text is stored as chunks in MongoDB. Chunks are sent to the configured embedding provider during indexing; retrieved chunks and the question are sent to the configured chat provider when answering. Use repositories and provider accounts appropriate for that data.</div>
+</section>
+
+<section class="section">
+<h2>2. Configure the provider</h2>
+<p>Set credentials only in <code>server/.env</code>. Never put a provider key in <code>client/.env</code> or a <code>VITE_</code> variable: browser variables are visible to users.</p>
+<table><thead><tr><th>Setting</th><th>Purpose</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>OPENAI_API_KEY</code></td><td>Standard OpenAI key when no compatible-provider base URL is configured.</td><td>Required for standard OpenAI</td></tr>
+<tr><td><code>RAG_BASE_URL</code></td><td>Optional OpenAI-compatible API base URL. When set, the service uses <code>RAG_API_KEY</code>.</td><td>Empty</td></tr>
+<tr><td><code>RAG_API_KEY</code></td><td>Secret for the compatible provider. Keep it server-side.</td><td>Empty</td></tr>
+<tr><td><code>RAG_EMBEDDING_MODEL</code></td><td>Embedding model used for repository passages and questions.</td><td><code>text-embedding-3-small</code></td></tr>
+<tr><td><code>RAG_CHAT_MODEL</code></td><td>Chat model used for grounded answers.</td><td><code>OPENAI_MODEL</code> or <code>gpt-4o-mini</code></td></tr>
+<tr><td><code>RAG_MAX_FILES</code>, <code>RAG_MAX_CHUNKS</code>, <code>RAG_CHUNK_CHARS</code></td><td>Controls ingestion size and passage size.</td><td>250, 4000, 2800</td></tr>
+</tbody></table>
+<h3>Start locally</h3><ol><li>Copy <code>server/.env.example</code> to <code>server/.env</code> if needed.</li><li>Set MongoDB and session settings, and configure the model provider above.</li><li>Start API from <code>server</code> with <code>npm start</code>.</li><li>Start the client from <code>client</code> with <code>npm run dev</code>.</li><li>Sign in or use the app's guest session, then analyze a GitHub repository so its metadata and file tree are saved.</li></ol>
+<div class="note">A provider token was pasted into the project conversation. Treat that credential as exposed: revoke/rotate it with its provider. The token format alone does not identify a working API endpoint. Configure a replacement only in the server environment.</div>
+</section>
+
+<section class="section">
+<h2>3. Use the assistant</h2>
+<ol><li>Open <b>AI Assistant</b> in the dashboard.</li><li>Select one of the saved repositories.</li><li>Choose <b>Build index</b>. The page shows indexing, completion, or an error status.</li><li>Ask a question about behavior, architecture, a function, or a documented workflow.</li><li>Open a citation to inspect the analyzed commit and line range.</li></ol>
+<p>Examples:</p><ul><li>“Where is GitHub OAuth handled, and what happens after the callback?”</li><li>“How does this repository decide which files are saved?”</li><li>“Summarize the API flow for repository analysis and cite the relevant code.”</li><li>“What does the README say about running the client and server?”</li></ul>
+<p>Answers can only be as complete as the indexed files and retrieved passages. If a citation is missing or the answer seems uncertain, ask a narrower question or inspect the linked source.</p>
+<h3>API endpoints</h3><table><thead><tr><th>Endpoint</th><th>Use</th></tr></thead><tbody><tr><td><code>GET /api/repositories/:id/rag/status</code></td><td>Read index state for the current repository revision.</td></tr><tr><td><code>POST /api/repositories/:id/rag/index</code></td><td>Build or rebuild the index for that revision.</td></tr><tr><td><code>GET /api/chat/repository/:id/messages</code></td><td>Read the saved conversation.</td></tr><tr><td><code>POST /api/chat/repository/:id/messages</code></td><td>Ask a question and return an answer with citations.</td></tr></tbody></table>
+</section>
+
+<section class="section">
+<h2>4. Code map</h2>
+<table><thead><tr><th>File</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td><code>server/src/config/rag.js</code></td><td>Provider client, API key selection, and model names.</td></tr>
+<tr><td><code>server/src/ingestion/fetchRepositoryArchive.js</code></td><td>Download bounded GitHub archive and read allowed text files without writing archive entries to disk.</td></tr>
+<tr><td><code>server/src/services/rag.service.js</code></td><td>Chunking, redaction, embeddings, indexing state, retrieval, prompt, citations, and persisted chat.</td></tr>
+<tr><td><code>server/src/models/CodeChunk.js</code></td><td>Commit-pinned text chunks and their embedding vectors.</td></tr>
+<tr><td><code>server/src/models/RagIndex.js</code></td><td>Index state and counts for each repository commit.</td></tr>
+<tr><td><code>server/src/controllers/rag.controller.js</code>, <code>server/src/routes/rag.routes.js</code></td><td>HTTP handlers for index status and index creation.</td></tr>
+<tr><td><code>server/src/controllers/chat.controller.js</code>, <code>server/src/routes/chat.routes.js</code></td><td>Chat request validation, answer delivery, and history.</td></tr>
+<tr><td><code>client/src/components/ai-assistant/RagAssistant.jsx</code></td><td>Repository selection, index controls, chat UI, and citations.</td></tr>
+<tr><td><code>client/src/services/chatService.js</code></td><td>Frontend API calls for index and chat.</td></tr>
+</tbody></table>
+<h3>Request lifecycle</h3><p>The server scopes repository and chat reads by workspace/session, checks MongoDB and the current commit's index state, and does not accept arbitrary source text from the browser. Chat prompt instructions label repository content as untrusted evidence. Returned citation IDs are filtered against retrieved chunk IDs before links are created.</p>
+</section>
+
+<section class="section">
+<h2>5. Limits and next steps</h2>
+<table><thead><tr><th>Current behavior</th><th>Practical effect</th></tr></thead><tbody>
+<tr><td>Up to 250 files and 4,000 chunks by default; per-file maximum 250 KB.</td><td>Large repositories need tuned limits or a later background indexing worker.</td></tr>
+<tr><td>Repository metadata limit 80 MB; archive 64 MB compressed and 256 MB expanded.</td><td>Very large repositories are rejected before full ingestion.</td></tr>
+<tr><td>Cosine similarity scans stored vectors for the current repository commit.</td><td>Simple to operate at this scale; Atlas Vector Search or another vector database is a future scaling option.</td></tr>
+<tr><td>Common token/key patterns are redacted before embeddings.</td><td>Pattern matching cannot detect every secret. Avoid indexing sensitive repositories and rotate exposed credentials.</td></tr>
+<tr><td>Indexing runs in the HTTP request.</td><td>Long jobs can hit request timeouts. A queue/worker should be added as repositories grow.</td></tr>
+</tbody></table>
+<h3>Suggested development sequence</h3><ol><li>Confirm provider settings using a disposable test repository.</li><li>Check that status becomes completed, ask a question, and open a citation.</li><li>Review chunk quality on Markdown and source files.</li><li>Add automated checks for chunk boundaries, secret redaction, workspace scoping, and citation validation.</li><li>Move indexing into a background worker, then evaluate Atlas Vector Search when measured scale requires it.</li></ol>
+<p class="small">Generated for the GitRepoVision codebase. This guide describes the implemented initial workflow; provider-specific availability and model capabilities depend on your account and configuration.</p>
+</section>
+<footer>GitRepoVision · RAG Implementation Guide</footer>
+</body></html>
